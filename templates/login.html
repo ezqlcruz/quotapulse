@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}login-body{% endblock %}
+{% block page_class %}login-page{% endblock %}
+{% block content %}
+<div class="login">
+  <section class="login-brand" aria-hidden="true">
+    <svg class="login-pulse" viewBox="0 0 400 120" preserveAspectRatio="none">
+      <path d="M0 72h110l14-38 22 70 18-52 10 20h226"/>
+    </svg>
+    <p class="login-word">QuotaPulse</p>
+    <p class="login-tag">Know on the 5th where the month will land, not on the 31st.</p>
+  </section>
+
+  <form class="login-form" method="post" data-validate novalidate>
+    <h1>Sign in</h1>
+    <p class="hint">Sales manager access for {{ company }}.</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required maxlength="60">
+      <p class="field-error" data-error-for="username" hidden></p>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
+      <p class="field-error" data-error-for="password" hidden></p>
+    </div>
+    <button class="btn btn-ink btn-block" type="submit">Sign in</button>
+  </form>
+</div>
+{% endblock %}

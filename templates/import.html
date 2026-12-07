@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Import sales{% endblock %}
+{% block content %}
+<div class="form-layout">
+  <header class="form-intro">
+    <h1>Import this week's sales</h1>
+    <p>Upload the CSV your order system exports. QuotaPulse checks every row first. If one row is wrong, nothing is saved and you get the row numbers to fix, so a half-imported week can't throw off the forecast.</p>
+    <p class="hint">Rows that are already saved are skipped, so uploading the same file twice won't double count.</p>
+    <p class="sample-links"><a class="btn-link" href="{{ url_for('sample_csv') }}">Download a sample file</a> <a class="btn-link" href="{{ url_for('sample_csv', bad=1) }}">Download one with mistakes</a></p>
+  </header>
+
+  <div>
+    <form class="ticket-form upload-form" method="post" enctype="multipart/form-data" data-validate novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="dropzone" for="file">
+        <span class="dropzone-title">Choose a CSV file</span>
+        <span class="dropzone-name" id="fileName">Up to 1 MB and 2,000 rows</span>
+        <input type="file" id="file" name="file" accept=".csv,text/csv" required data-csv>
+      </label>
+      <p class="field-error" data-error-for="file" hidden></p>
+      <div class="form-actions"><button class="btn btn-ink" type="submit">Check and import</button></div>
+    </form>
+
+    {% if result and result.errors %}
+      <section class="import-errors" aria-labelledby="err-heading">
+        <h2 id="err-heading">{{ result.errors | length }} problem{{ '' if result.errors | length == 1 else 's' }} found</h2>
+        <ul>
+          {% for row, message in result.errors[:40] %}
+            <li><span class="row-no">{{ 'File' if row == 0 else 'Row ' ~ row }}</span>{{ message }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <section class="format" aria-labelledby="format-heading">
+      <h2 id="format-heading" class="minor-heading">The file needs these columns</h2>
+      <table class="table table-compact">
+        <thead><tr>{% for c in columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody><tr><td>2026-12-04</td><td>Priya Shah</td><td>Iron Skillet Diner</td><td>Fryer oil, 35 lb jug</td><td>Food &amp; Beverage</td><td>1480.00</td></tr></tbody>
+      </table>
+      <p class="hint">Category has to be one of: {{ categories | join(', ') }}.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

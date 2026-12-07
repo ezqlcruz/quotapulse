@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Sales{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Sales in {{ month_label }}</h1>
+    <p class="section-sub">{{ sales | length }} order lines totaling {{ total | money(true) }}.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-outline" href="{{ url_for('export_sales', month=month_key) }}">Download CSV</a>
+    <a class="btn btn-ink" href="{{ url_for('new_sale') }}">Log a sale</a>
+  </div>
+</header>
+
+<form class="filters" method="get" action="{{ url_for('sales_list') }}">
+  <label>Month
+    <input type="month" name="month" value="{{ month_key }}">
+  </label>
+  <label>Rep
+    <select name="rep">
+      <option value="">Everyone</option>
+      {% for r in reps %}<option value="{{ r.id }}" {% if r.id == rep_id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="btn btn-outline" type="submit">Show sales</button>
+</form>
+
+{% include "_sales_table.html" %}
+{% endblock %}

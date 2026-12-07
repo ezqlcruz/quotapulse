@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field_error %}
+{% block title %}{{ 'Edit sale' if sale_id else 'Log a sale' }}{% endblock %}
+{% block content %}
+<div class="form-layout">
+  <header class="form-intro">
+    <h1>{{ 'Edit this sale' if sale_id else 'Log a sale' }}</h1>
+    <p>{{ 'Changes update the forecast and commission right away.' if sale_id else 'Add an order a rep called in or wrote on a ticket. It counts toward the forecast as soon as you save it.' }}</p>
+    <p class="hint">New customer? Type the restaurant's name and it's added to the rep's book automatically.</p>
+  </header>
+
+  <form class="ticket-form" method="post" data-validate novalidate
+        action="{{ url_for('edit_sale', sale_id=sale_id) if sale_id else url_for('new_sale') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="field">
+      <label for="sale_date">Sale date</label>
+      <input type="date" id="sale_date" name="sale_date" value="{{ form.get('sale_date', '') }}"
+             required max="{{ today }}" min="{{ min_date }}">
+      {{ field_error(errors, 'sale_date') }}
+    </div>
+
+    <div class="field">
+      <label for="rep_id">Sales rep</label>
+      <select id="rep_id" name="rep_id" required>
+        <option value="">Choose a rep</option>
+        {% for r in reps %}
+          <option value="{{ r.id }}" {% if (form.get('rep_id') | string) == (r.id | string) %}selected{% endif %}>{{ r.name }} ({{ r.territory }})</option>
+        {% endfor %}
+      </select>
+      {{ field_error(errors, 'rep_id') }}
+    </div>
+
+    <div class="field field-wide">
+      <label for="customer">Customer</label>
+      <input id="customer" name="customer" list="customer-list" autocomplete="off"
+             value="{{ form.get('customer', '') }}" required minlength="2" maxlength="80" data-name>
+      <datalist id="customer-list">{% for c in customers %}<option value="{{ c }}">{% endfor %}</datalist>
+      {{ field_error(errors, 'customer') }}
+    </div>
+
+    <div class="field field-wide">
+      <label for="product">Product</label>
+      <input id="product" name="product" value="{{ form.get('product', '') }}" required minlength="2" maxlength="80"
+             placeholder="Fryer oil, 35 lb jug" data-name>
+      {{ field_error(errors, 'product') }}
+    </div>
+
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category" name="category" required>
+        <option value="">Choose a category</option>
+        {% for c in categories %}<option {% if form.get('category') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+      {{ field_error(errors, 'category') }}
+    </div>
+
+    <div class="field">
+      <label for="amount">Amount</label>
+      <div class="inline-field">
+        <span class="prefix">$</span>
+        <input id="amount" name="amount" inputmode="decimal" value="{{ form.get('amount', '') }}"
+               required data-money data-min="0.01" data-max="50000" placeholder="1250.00">
+      </div>
+      {{ field_error(errors, 'amount') }}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-ink" type="submit">{{ 'Save changes' if sale_id else 'Save sale' }}</button>
+      <a class="btn-link" href="{{ url_for('dashboard') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

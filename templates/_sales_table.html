@@ -1,0 +1,21 @@
+{% if sales %}
+<table class="table">
+  <thead>
+    <tr><th scope="col">Date</th><th scope="col">Customer</th><th scope="col">Product</th><th scope="col">Rep</th><th scope="col" class="num">Amount</th><th scope="col"><span class="sr-only">Edit</span></th></tr>
+  </thead>
+  <tbody>
+    {% for s in sales %}
+      <tr>
+        <td data-label="Date">{{ s.sale_date | nicedate }}</td>
+        <td data-label="Customer">{{ s.customer }}</td>
+        <td data-label="Product">{{ s.product }} <span class="cat">{{ s.category }}</span></td>
+        <td data-label="Rep">{{ s.rep_name }}</td>
+        <td data-label="Amount" class="num">{{ s.amount | money(true) }}</td>
+        <td class="row-action"><a href="{{ url_for('edit_sale', sale_id=s.id) }}">Edit</a></td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No sales here yet. <a href="{{ url_for('new_sale') }}">Log a sale</a> or <a href="{{ url_for('import_csv') }}">import this week's CSV</a>.</p>
+{% endif %}

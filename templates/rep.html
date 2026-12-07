@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_chip, ticket %}
+{% block title %}{{ rep.name }}{% endblock %}
+
+{% block content %}
+{% set first = rep.name.split(' ')[0] %}
+<section class="hero hero-rep">
+  <div class="month-nav">
+    <a class="month-step" href="{{ url_for('rep_detail', rep_id=rep.id, month=view.prev_key) }}" aria-label="Previous month">‹</a>
+    <span class="month-name">{{ view.label }}</span>
+    {% if view.next_key %}
+      <a class="month-step" href="{{ url_for('rep_detail', rep_id=rep.id, month=view.next_key) }}" aria-label="Next month">›</a>
+    {% else %}<span class="month-step is-disabled" aria-hidden="true">›</span>{% endif %}
+    <div class="month-tools"><a class="btn-link" href="{{ url_for('dashboard', month=view.key) }}">Back to the team</a></div>
+  </div>
+
+  <p class="rep-meta">{{ rep.territory }} territory, ranked {{ rank }} of {{ view.cards | length }} {{ status_chip(rep.status, status_labels) }}</p>
+  <h1 class="pace-sentence pace-{{ rep.status }}">
+    {% if view.is_current %}{{ first }} is pacing to {{ rep.forecast_pct | pct }} of a {{ rep.monthly_quota | money }} quota.
+    {% else %}{{ first }} finished {{ view.short }} at {{ rep.pct_to_quota | pct }} of a {{ rep.monthly_quota | money }} quota.{% endif %}
+  </h1>
+
+  <dl class="hero-stats">
+    <div><dt>Sold so far</dt><dd>{{ rep.sold | money }}</dd><p>{{ rep.orders }} order lines</p></div>
+    <div><dt>Average order</dt><dd>{{ rep.avg_order | money }}</dd><p>this month</p></div>
+    <div><dt>Month-end forecast</dt><dd>{{ rep.forecast | money }}</dd><p>at today's daily pace</p></div>
+    <div><dt>Needed per selling day</dt><dd>{{ rep.needed_per_day | money }}</dd><p>{{ view.team.remaining }} selling days left</p></div>
+  </dl>
+</section>
+
+<div class="split">
+  <section class="section" aria-labelledby="pay-heading">
+    <div class="section-head"><h2 id="pay-heading">Commission</h2></div>
+    <div class="pay">
+      <div class="pay-row">
+        <span>Earned so far</span>
+        <strong>{{ rep.commission | money(true) }}</strong>
+      </div>
+      <div class="pay-row pay-row-soft">
+        <span>If the forecast holds</span>
+        <strong>{{ rep.projected_commission | money(true) }}</strong>
+      </div>
+      <p class="hint">The plan pays {{ '%.0f' | format(config_rates[0] * 100) }}% on sales up to quota and {{ '%.0f' | format(config_rates[1] * 100) }}% on every dollar above it.
+        {% if rep.gap > 0 %}{{ first }} is {{ rep.gap | money }} from the higher rate.{% else %}{{ first }} is already earning the higher rate.{% endif %}</p>
+    </div>
+
+    <form class="quota-form" method="post" action="{{ url_for('update_quota', rep_id=rep.id) }}" data-validate novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="monthly_quota">Monthly quota</label>
+      <div class="inline-field">
+        <span class="prefix">$</span>
+        <input id="monthly_quota" name="monthly_quota" inputmode="decimal" value="{{ '%.0f' | format(rep.monthly_quota) }}"
+               required data-money data-min="1000" data-max="5000000">
+        <button class="btn btn-outline" type="submit">Save quota</button>
+      </div>
+      <p class="field-error" data-error-for="monthly_quota" hidden></p>
+    </form>
+  </section>
+
+  <section class="section" aria-labelledby="coach-heading">
+    <div class="section-head">
+      <h2 id="coach-heading">Coaching note</h2>
+      <p class="section-sub">Built from {{ first }}'s pace, quiet accounts and best sellers.</p>
+    </div>
+    <div class="summary-card">
+      <div class="ai-output" id="coachText" aria-live="polite" {% if not last_note %}hidden{% endif %}>{% if last_note %}{{ last_note.content }}{% endif %}</div>
+      <button class="btn btn-ink" type="button" data-ai="/api/ai/coach/{{ rep.id }}" data-ai-target="coachText"
+              {% if not ai_on %}disabled title="Add OPENAI_API_KEY to .env to turn this on"{% endif %}>
+        Write a coaching note for {{ first }}
+      </button>
+    </div>
+    {% if top %}
+      <h3 class="minor-heading">{{ first }}'s best sellers</h3>
+      <ol class="bars">
+        {% for p in top %}
+          <li style="--w: {{ (p.share * 100) | round(1) }}%">
+            <span class="bar-label">{{ p.product }}</span>
+            <span class="bar-track"><span class="bar-fill"></span></span>
+            <span class="bar-value">{{ p.amount | money }}</span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </section>
+</div>
+
+{% if accounts %}
+<section class="section" aria-labelledby="rep-quiet">
+  <div class="section-head"><h2 id="rep-quiet">{{ first }}'s quiet accounts</h2></div>
+  <div class="rail">{% for a in accounts %}{{ ticket(a) }}{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="section" aria-labelledby="rep-sales">
+  <div class="section-head">
+    <h2 id="rep-sales">Latest sales</h2>
+    <a class="btn-link" href="{{ url_for('sales_list', month=view.key, rep=rep.id) }}">All of {{ first }}'s sales in {{ view.short }}</a>
+  </div>
+  {% include "_sales_table.html" %}
+</section>
+{% endblock %}

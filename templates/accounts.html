@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ticket %}
+{% block title %}Quiet accounts{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ accounts | length }} restaurant{{ '' if accounts | length == 1 else 's' }} stopped ordering on schedule</h1>
+    <p class="section-sub">Together they usually buy about {{ total_value | money }} a month. Each one is past its normal reorder gap by half again or more, so a call this week is worth more than a call next month.</p>
+  </div>
+</header>
+
+{% if accounts %}
+  {% for row in accounts | batch(4) %}
+    <div class="rail rail-full">
+      {% for a in row %}{{ ticket(a, show_button=true, email=emails.get(a.customer), ai_on=ai_on) }}{% endfor %}
+    </div>
+  {% endfor %}
+{% else %}
+  <p class="empty">Every regular customer has ordered on schedule. Nothing to chase this week.</p>
+{% endif %}
+{% endblock %}

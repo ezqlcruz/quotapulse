@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_chip, ticket %}
+{% block title %}{{ view.label }}{% endblock %}
+
+{% block content %}
+{% set team = view.team %}
+
+<section class="hero" aria-labelledby="pace-heading">
+  <div class="month-nav">
+    <a class="month-step" href="{{ url_for('dashboard', month=view.prev_key) }}" aria-label="Previous month">‹</a>
+    <span class="month-name">{{ view.label }}</span>
+    {% if view.next_key %}
+      <a class="month-step" href="{{ url_for('dashboard', month=view.next_key) }}" aria-label="Next month">›</a>
+    {% else %}
+      <span class="month-step is-disabled" aria-hidden="true">›</span>
+    {% endif %}
+    <div class="month-tools">
+      <a class="btn-link" href="{{ url_for('export_scorecard', month=view.key) }}">Download scorecard CSV</a>
+    </div>
+  </div>
+
+  <h1 id="pace-heading" class="pace-sentence pace-{{ team.status }}">
+    {% if view.is_current %}
+      The team is pacing to {{ team.forecast_pct | pct }} of {{ view.short }} quota.
+    {% else %}
+      The team finished {{ view.short }} at {{ team.pct_to_quota | pct }} of quota.
+    {% endif %}
+  </h1>
+
+  <dl class="hero-stats">
+    <div>
+      <dt>Sold so far</dt>
+      <dd>{{ team.sold | money }}</dd>
+      <p>of {{ team.quota | money }} quota</p>
+    </div>
+    <div>
+      <dt>Selling days used</dt>
+      <dd>{{ team.elapsed }} <span class="of">of {{ team.total }}</span></dd>
+      <p>{{ view.month_holidays | length }} holiday{{ '' if view.month_holidays | length == 1 else 's' }} removed</p>
+    </div>
+    <div>
+      <dt>Month-end forecast</dt>
+      <dd>{{ team.forecast | money }}</dd>
+      <p>at today's daily pace</p>
+    </div>
+    <div>
+      <dt>Needed per selling day</dt>
+      <dd>{{ team.needed_per_day | money }}</dd>
+      <p>{{ team.remaining }} selling day{{ '' if team.remaining == 1 else 's' }} left</p>
+    </div>
+  </dl>
+
+  <figure class="pace-chart">
+    <div class="chart-legend" aria-hidden="true">
+      <span class="lg lg-actual">Sold</span>
+      <span class="lg lg-target">Quota pace</span>
+      <span class="lg lg-forecast">Forecast</span>
+    </div>
+    <div class="chart-box">
+      <canvas id="paceChart" data-month="{{ view.key }}" role="img"
+              aria-label="Cumulative sales for {{ view.label }} compared with the pace needed to reach quota"></canvas>
+      <p class="chart-fallback" id="chartStatus" hidden></p>
+    </div>
+  </figure>
+
+  <div class="strip-wrap">
+    <ol class="day-strip" aria-label="Selling days in {{ view.label }}">
+      {% for d in view.strip %}
+        <li class="day day-{{ d.kind }}" title="{{ d.date | nicedate }}{% if d.holiday %}: {{ d.holiday }}{% elif d.sales %}: {{ d.sales | money }} sold{% endif %}">
+          <span class="day-wd">{{ d.weekday }}</span>
+          <span class="day-num">{{ d.day }}</span>
+          {% if d.holiday %}<span class="day-tag">{{ d.holiday }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    <div class="strip-note">
+      {% set h = view.holidays %}
+      {% if h.status == 'unavailable' %}
+        <p class="warn">The holiday calendar couldn't be loaded, so every weekday counts as a selling day.</p>
+      {% elif view.month_holidays %}
+        <p>{{ view.month_holidays | map(attribute='name') | join(' and ') }} {{ 'is' if view.month_holidays | length == 1 else 'are' }} left out of the selling days. Calendar from Nager.Date, saved {{ h.fetched_at[:10] if h.fetched_at else 'today' }}.</p>
+      {% else %}
+        <p>No public holidays fall on a weekday this month. Calendar from Nager.Date, saved {{ h.fetched_at[:10] if h.fetched_at else 'today' }}.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('refresh_holidays') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="month" value="{{ view.key }}">
+        <button class="btn-link" type="submit">Refresh holiday calendar</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="reps-heading">
+  <div class="section-head">
+    <h2 id="reps-heading">Reps, ranked by forecast</h2>
+    <p class="section-sub">The solid bar is what each rep has sold. The faint bar shows where today's pace takes them. The line is quota.</p>
+  </div>
+
+  {% set top = (view.cards | map(attribute='forecast_pct') | max) if view.cards else 1 %}
+  {% set scale = [1.25, top * 1.06] | max %}
+  <ol class="lanes">
+    {% for c in view.cards %}
+      <li class="lane lane-{{ c.status }}"
+          style="--sold: {{ [c.pct_to_quota / scale * 100, 100] | min }}%; --fc: {{ [c.forecast_pct / scale * 100, 100] | min }}%; --quota: {{ 100 / scale }}%;">
+        <span class="lane-rank">{{ loop.index }}</span>
+        <div class="lane-who">
+          <a href="{{ url_for('rep_detail', rep_id=c.id, month=view.key) }}">{{ c.name }}</a>
+          <span>{{ c.territory }}</span>
+        </div>
+        <div class="lane-track" aria-hidden="true">
+          <span class="lane-fc"></span>
+          <span class="lane-sold"></span>
+          <span class="lane-quota"></span>
+        </div>
+        <div class="lane-numbers">
+          <strong>{{ c.forecast_pct | pct }}</strong>
+          <span>{{ c.sold | money }} of {{ c.monthly_quota | money }}</span>
+        </div>
+        <div class="lane-status">
+          {{ status_chip(c.status, status_labels) }}
+          {% if view.is_current and c.gap > 0 %}<span class="lane-need">{{ c.needed_per_day | money }} a day</span>{% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<div class="split">
+  <section class="section rail-section" aria-labelledby="quiet-heading">
+    <div class="section-head">
+      <h2 id="quiet-heading">Accounts going quiet</h2>
+      <p class="section-sub">Restaurants that are past their usual reorder date by half again or more.</p>
+    </div>
+    {% if accounts %}
+      <div class="rail">
+        {% for a in accounts[:2] %}{{ ticket(a) }}{% endfor %}
+      </div>
+      <a class="btn btn-outline" href="{{ url_for('accounts') }}">See all {{ accounts | length }} and draft check-in emails</a>
+    {% else %}
+      <p class="empty">Every regular customer has ordered on schedule. Nothing to chase this week.</p>
+    {% endif %}
+  </section>
+
+  <section class="section summary-section" aria-labelledby="summary-heading">
+    <div class="section-head">
+      <h2 id="summary-heading">Weekly summary for the owner</h2>
+      <p class="section-sub">QuotaPulse does the math, then AI turns it into the Monday note you'd normally write yourself.</p>
+    </div>
+    <div class="summary-card">
+      <div class="ai-output" id="summaryText" aria-live="polite" {% if not last_summary %}hidden{% endif %}>{% if last_summary %}{{ last_summary.content }}{% endif %}</div>
+      {% if last_summary %}<p class="ai-meta" id="summaryMeta">Written {{ last_summary.created_at[:16].replace('T', ' at ') }} for {{ last_summary.subject }}</p>{% endif %}
+      <button class="btn btn-ink" type="button" data-ai="/api/ai/summary" data-ai-target="summaryText"
+              data-ai-body='{"month": "{{ view.key }}"}'
+              {% if not ai_on %}disabled title="Add OPENAI_API_KEY to .env to turn this on"{% endif %}>
+        {{ 'Write a new summary' if last_summary else 'Write this week’s summary' }}
+      </button>
+      {% if not ai_on %}<p class="hint">AI is off because OPENAI_API_KEY isn't set. Everything else works without it.</p>{% endif %}
+    </div>
+
+    <h3 class="minor-heading">What's selling in {{ view.short }}</h3>
+    <ol class="bars">
+      {% for p in view.top_products %}
+        <li style="--w: {{ (p.share * 100) | round(1) }}%">
+          <span class="bar-label">{{ p.product }}</span>
+          <span class="bar-track"><span class="bar-fill"></span></span>
+          <span class="bar-value">{{ p.amount | money }}</span>
+        </li>
+      {% else %}
+        <li class="empty">No sales logged yet this month.</li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

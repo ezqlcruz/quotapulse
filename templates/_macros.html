@@ -1,0 +1,30 @@
+{% macro status_chip(status, labels) -%}
+  <span class="chip chip-{{ status }}"><span class="chip-dot" aria-hidden="true"></span>{{ labels[status] }}</span>
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+  <p class="field-error" data-error-for="{{ name }}" {% if not errors.get(name) %}hidden{% endif %}>{{ errors.get(name, '') }}</p>
+{%- endmacro %}
+
+{% macro ticket(a, show_button=false, email=none, ai_on=false) -%}
+  <article class="ticket" id="acct-{{ a.customer_id }}">
+    <header class="ticket-head">
+      <h3>{{ a.customer }}</h3>
+      <p>{{ a.city }}, {{ a.rep_name }}</p>
+    </header>
+    <dl class="ticket-facts">
+      <div><dt>Quiet for</dt><dd>{{ a.days_quiet }} days</dd></div>
+      <div><dt>Usual gap</dt><dd>{{ '%.0f' | format(a.usual_gap) }} days</dd></div>
+      <div><dt>Monthly value</dt><dd>{{ a.monthly_value | money }}</dd></div>
+    </dl>
+    <p class="ticket-last">Last order {{ a.last_order | nicedate }}. That's {{ a.overdue_ratio }}× their normal gap.</p>
+    {% if show_button %}
+      <button class="btn btn-small btn-outline" type="button"
+              data-ai="/api/ai/winback/{{ a.customer_id }}" data-ai-target="email-{{ a.customer_id }}"
+              {% if not ai_on %}disabled title="Add OPENAI_API_KEY to .env to turn this on"{% endif %}>
+        Draft check-in email
+      </button>
+      <div class="ai-output ai-output-small" id="email-{{ a.customer_id }}" aria-live="polite" {% if not email %}hidden{% endif %}>{% if email %}{{ email.content }}{% endif %}</div>
+    {% endif %}
+  </article>
+{%- endmacro %}

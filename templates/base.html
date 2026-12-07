@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Dashboard{% endblock %} | QuotaPulse</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% if current_user %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('dashboard') }}" aria-label="QuotaPulse dashboard">
+        <svg class="brand-mark" viewBox="0 0 64 24" aria-hidden="true">
+          <path class="brand-line" d="M1 14h14l4-9 6 17 5-13 3 5h30"/>
+        </svg>
+        <span class="brand-name">QuotaPulse</span>
+        <span class="brand-company">{{ company }}</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        {% set ep = request.endpoint %}
+        <a href="{{ url_for('dashboard') }}" class="{{ 'is-active' if ep in ('dashboard', 'rep_detail') }}">Dashboard</a>
+        <a href="{{ url_for('sales_list') }}" class="{{ 'is-active' if ep in ('sales_list', 'edit_sale') }}">Sales</a>
+        <a href="{{ url_for('accounts') }}" class="{{ 'is-active' if ep == 'accounts' }}">Quiet accounts</a>
+        <a href="{{ url_for('import_csv') }}" class="{{ 'is-active' if ep == 'import_csv' }}">Import</a>
+      </nav>
+      <div class="topbar-actions">
+        <a class="btn btn-ticket" href="{{ url_for('new_sale') }}">Log a sale</a>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn-link" type="submit">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="page {% block page_class %}{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes" role="status">
+          {% for category, message in messages %}
+            <p class="flash flash-{{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if current_user %}
+  <footer class="footer">
+    <p>QuotaPulse for {{ company }}. Holiday calendar from Nager.Date. Summaries written with OpenAI from numbers QuotaPulse calculates.</p>
+  </footer>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ai.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
